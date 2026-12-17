@@ -144,7 +144,7 @@ internal static class McpTransportTests
     {
         var h = new McpRequestHandler((_, _) => null);
         using var doc = JsonDocument.Parse(h.HandleLine("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"));
-        Assert(doc.RootElement.GetProperty("result").GetProperty("tools").GetArrayLength() == McpToolCatalog.All.Count && McpToolCatalog.All.Count == 98, "23 connector + 75 Bridge tools");
+        Assert(doc.RootElement.GetProperty("result").GetProperty("tools").GetArrayLength() == McpToolCatalog.All.Count && McpToolCatalog.All.Count == 99, "23 connector + 76 Bridge tools");
     }
 
     private static void Handler_ToolsCallForwardsNameArgsAndReturnsResult()

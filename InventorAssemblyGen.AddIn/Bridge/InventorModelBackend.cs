@@ -187,6 +187,7 @@ namespace InventorAssemblyGen.AddIn.Bridge
                     "circular_edge_info" => CircularEdgeInfo(document, x),
                     "weldment_convert" => WeldmentConvert(document, x),
                     "weld_fillet_native" => WeldFilletNative(document, x),
+                    "weld_symbol_add" => WeldSymbolAdd(document, x),
                     "frame_cut" => FrameCut(document, x),
                     "piping_connections" => PipingConnections(x),
                     "keyway_cut" => KeywayCut(document, x),

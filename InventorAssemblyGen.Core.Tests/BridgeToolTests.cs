@@ -28,7 +28,7 @@ internal static class BridgeToolTests
         "extrude", "revolve", "hole", "fillet", "chamfer", "create_work_plane",
         "set_user_parameters", "set_iproperties", "add_occurrence", "place_content_center_part",
         "batch_apply", "export_model", "export_drawing", "undo_last_bridge_operation",
-        "sheet_metal_convert", "sheet_metal_face", "sheet_metal_contour_flange", "sheet_metal_flange", "sheet_metal_cut", "sheet_metal_corner_round", "sheet_metal_flat_pattern", "create_drawing", "insert_fastener", "add_bolted_connection", "convert_to_weldment", "add_fillet_weld", "add_frame_member", "frame_end_cut", "add_pipe_run", "add_parallel_key", "create_shaft", "create_spring", "create_spur_gear", "add_spline", "create_cam", "create_belt_drive", "add_o_ring", "create_bevel_gear", "create_worm_drive", "create_cylindrical_cam",
+        "sheet_metal_convert", "sheet_metal_face", "sheet_metal_contour_flange", "sheet_metal_flange", "sheet_metal_cut", "sheet_metal_corner_round", "sheet_metal_flat_pattern", "create_drawing", "insert_fastener", "add_bolted_connection", "convert_to_weldment", "add_fillet_weld", "add_welding_symbol", "add_frame_member", "frame_end_cut", "add_pipe_run", "add_parallel_key", "create_shaft", "create_spring", "create_spur_gear", "add_spline", "create_cam", "create_belt_drive", "add_o_ring", "create_bevel_gear", "create_worm_drive", "create_cylindrical_cam",
         "list_content_libraries", "configure_content_library", "publish_to_content_center"
     };
 

@@ -6,6 +6,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json.Nodes;
 using InventorAssemblyGen.Core.Mcp.Bridge;
 
@@ -104,6 +105,66 @@ namespace InventorAssemblyGen.AddIn.Bridge
                             "Call it on its own, or run the batch with transaction='none'.");
                     object doc = rt.Doc(asmPath);
                     return rt.B.Model("weld_fillet_native", doc, (JsonObject)exec.DeepClone(), null);
+                }
+            };
+        }
+
+        private static readonly string[] StaggerKinds = { "none", "iso", "ansi", "mirror" };
+        private static readonly string[] IdentificationLines = { "below", "above", "none" };
+
+        private static PlannedOp PlanAddWeldingSymbol(PlanState s, JsonObject a)
+        {
+            string asmPath = CreatePolicy.Writable(Args.RequiredStr(a, "assembly"), "assembly", AsmExt);
+            DocPlan asm = Known(s, asmPath, "assembly");
+            if (asm.Kind != "assembly")
+                throw new ToolException($"'{asmPath}' is a {asm.Kind}, not an assembly.");
+            if (!asm.Names("subtype").Contains(WeldmentTag))
+                throw new ToolException($"'{Path.GetFileName(asmPath)}' is not a weldment.");
+            List<string> entries = Args.StrList(a, "beads");
+            if (entries.Count == 0)
+                throw new ToolException("'beads' is required: weld bead names, one entry per symbol ('A', or 'A|B' for a symbol on both sides).");
+            if (entries.Count > 100)
+                throw new ToolException("At most 100 symbols per call.");
+            var symbols = new JsonArray();
+            foreach (string e in entries)
+            {
+                string[] parts = e.Split('|');
+                if (parts.Length > 2 || parts.Any(p => p.Trim().Length == 0))
+                    throw new ToolException($"Bead entry '{e}' must be 'A' or 'A|B' (A = arrow side, B = other side).");
+                symbols.Add(new JsonArray(parts.Select(p => (JsonNode?)JsonValue.Create(p.Trim())).ToArray()));
+            }
+            string stagger = (Args.Str(a, "stagger") ?? "none").ToLowerInvariant();
+            if (Array.IndexOf(StaggerKinds, stagger) < 0)
+                throw new ToolException("'stagger' must be one of: " + string.Join(", ", StaggerKinds) + ".");
+            string line = (Args.Str(a, "identification_line") ?? "below").ToLowerInvariant();
+            if (Array.IndexOf(IdentificationLines, line) < 0)
+                throw new ToolException("'identification_line' must be one of: " + string.Join(", ", IdentificationLines) + ".");
+            string? size = Args.Str(a, "size");
+            if (size is null && a["throat_mm"] is not null)
+                size = F(Number(a, "throat_mm", required: true));
+            if (size is null)
+                throw new ToolException("'size' is required (e.g. '3' with prefix 'a' for ISO a3).");
+            asm.Modified = true;
+            var exec = new JsonObject
+            {
+                ["_doc"] = asmPath, ["symbols"] = symbols,
+                ["prefix"] = Args.Str(a, "prefix") ?? "a", ["size"] = size,
+                ["number"] = Args.Str(a, "number") ?? string.Empty, ["length"] = Args.Str(a, "length") ?? string.Empty,
+                ["spacing"] = Args.Str(a, "spacing") ?? string.Empty,
+                ["stagger"] = stagger, ["identification_line"] = line, ["tail_note"] = Args.Str(a, "tail_note") ?? string.Empty,
+                ["all_around"] = Args.Bool(a, "all_around", false), ["field_weld"] = Args.Bool(a, "field_weld", false)
+            };
+            string text = $"{exec["prefix"]}{size}" + (((string?)exec["length"])!.Length > 0 ? $" {exec["number"]}x{exec["length"]}" : string.Empty) +
+                (((string?)exec["spacing"])!.Length > 0 ? $" ({exec["spacing"]})" : string.Empty);
+            return new PlannedOp
+            {
+                Summary = $"{symbols.Count} model welding symbol(s) '{text}'{(stagger == "none" ? string.Empty : $" {stagger} stagger")}" +
+                    (((string?)exec["tail_note"])!.Length > 0 ? $", tail '{exec["tail_note"]}'" : string.Empty) + $", on existing weld beads of {Path.GetFileName(asmPath)}",
+                Preview = new JsonObject { ["welding_symbol"] = exec.DeepClone() },
+                Apply = rt =>
+                {
+                    object doc = rt.Doc(asmPath);
+                    return rt.B.Model("weld_symbol_add", doc, (JsonObject)exec.DeepClone(), null);
                 }
             };
         }

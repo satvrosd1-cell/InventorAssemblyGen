@@ -27,6 +27,7 @@ internal static class SheetMetalTests
             (nameof(Weld_FilletNeedsAWeldment), Weld_FilletNeedsAWeldment),
             (nameof(Weld_FilletPlansARealWeldWithoutFiles), Weld_FilletPlansARealWeldWithoutFiles),
             (nameof(Weld_FilletIntermittentAndThroatArguments), Weld_FilletIntermittentAndThroatArguments),
+            (nameof(Weld_SymbolOnExistingBeads), Weld_SymbolOnExistingBeads),
         };
         foreach (var (name, body) in tests)
         {
@@ -265,6 +266,27 @@ internal static class SheetMetalTests
         Assert(m.Contains("gap_mm"), m);
         m = ExpectError(() => Plan(("add_fillet_weld", J($"{{'assembly':'{WeldAsm}','occurrence':'Upright','contour':'convex'}}"))));
         Assert(m.Contains("contour"), m);
+    }
+
+    private static void Weld_SymbolOnExistingBeads()
+    {
+        UseWeldAssembly(weldment: true);
+        WritePlan plan = CreateTools.BuildPlan(null, "add_welding_symbol", new List<(string, JsonObject)>
+        {
+            ("add_welding_symbol", J($"{{'assembly':'{WeldAsm}','beads':['S-1|S-2','T-1'],'size':'3','number':'n','length':'50','spacing':'50','stagger':'iso','tail_note':'ISO 5817-C'}}"))
+        }, "global");
+        string preview = plan.Preview.ToJsonString();
+        Assert(preview.Contains("[\"S-1\",\"S-2\"]") && preview.Contains("[\"T-1\"]") && preview.Contains("\"stagger\":\"iso\"") && preview.Contains("\"identification_line\":\"below\""), preview);
+        Assert(plan.Summary.Contains("2 model welding symbol(s) 'a3 nx50 (50)' iso stagger, tail 'ISO 5817-C'"), plan.Summary);
+
+        string m = ExpectError(() => Plan(("add_welding_symbol", J($"{{'assembly':'{WeldAsm}','beads':['A|B|C'],'size':'3'}}"))));
+        Assert(m.Contains("'A|B'"), m);
+        m = ExpectError(() => Plan(("add_welding_symbol", J($"{{'assembly':'{WeldAsm}','beads':['A'],'size':'3','stagger':'zigzag'}}"))));
+        Assert(m.Contains("stagger"), m);
+        m = ExpectError(() => Plan(("add_welding_symbol", J($"{{'assembly':'{WeldAsm}','beads':['A']}}"))));
+        Assert(m.Contains("size"), m);
+        m = ExpectError(() => Plan(("add_welding_symbol", J($"{{'assembly':'{WeldAsm}','size':'3'}}"))));
+        Assert(m.Contains("beads"), m);
     }
 
     private static void Assert(bool condition, string message)

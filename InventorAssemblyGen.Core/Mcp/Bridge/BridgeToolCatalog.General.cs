@@ -20,7 +20,7 @@ namespace InventorAssemblyGen.Core.Mcp.Bridge
             "set_user_parameters", "set_iproperties",
             "add_occurrence", "add_constraint", "replace_occurrence_definition", "set_occurrence_visibility",
             "suppress_occurrence", "unsuppress_occurrence", "set_parameter", "save_document",
-            "place_content_center_part", "insert_fastener", "add_bolted_connection", "convert_to_weldment", "add_fillet_weld", "add_frame_member", "frame_end_cut", "add_pipe_run", "add_parallel_key", "create_shaft", "create_spring", "create_spur_gear", "add_spline", "create_cam", "create_belt_drive", "add_o_ring", "create_bevel_gear", "create_worm_drive", "create_cylindrical_cam",
+            "place_content_center_part", "insert_fastener", "add_bolted_connection", "convert_to_weldment", "add_fillet_weld", "add_welding_symbol", "add_frame_member", "frame_end_cut", "add_pipe_run", "add_parallel_key", "create_shaft", "create_spring", "create_spur_gear", "add_spline", "create_cam", "create_belt_drive", "add_o_ring", "create_bevel_gear", "create_worm_drive", "create_cylindrical_cam",
             "sheet_metal_convert", "sheet_metal_face", "sheet_metal_contour_flange", "sheet_metal_flange", "sheet_metal_cut", "sheet_metal_corner_round", "sheet_metal_flat_pattern",
             "create_drawing", "export_model", "export_drawing"
         };
@@ -307,6 +307,27 @@ namespace InventorAssemblyGen.Core.Mcp.Bridge
                           S.Bool("include_ends", "Also weld short joints (shorter than 3 x leg, e.g. plate ends and chamfers). Default false: they are skipped and listed."),
                           S.Str("weld_material", "Set the weldment's weld bead material first (e.g. 'Steel, Mild, Welded'); a warning is returned when it does not match the member's material."),
                           S.Str("contour", "Only 'flat' (default) for now."),
+                          S.DryRun)),
+
+                Write("add_welding_symbol",
+                    "Adds model welding symbols (Inventor's 3D annotation, in the weldment's Welding Symbols) to weld beads that already exist, by bead name (see weld_report), so the beads need not be remade. " +
+                    "One symbol per entry of beads: 'A' puts the values on the arrow side only; 'A|B' makes one symbol for a weld on both sides (A = arrow side, B = other side), e.g. the two beads of a double or staggered fillet. " +
+                    "Example ISO 2553 'a3 n x 50 (50)', staggered, tail 'ISO 5817-C': prefix 'a', size '3', number 'n', length '50', spacing '50', stagger 'iso', tail_note 'ISO 5817-C'. " +
+                    "The symbol is drawn in the plane of the member face the bead sits on (else the bead's flat face), with its leader on the bead. Fillet welds only. " +
+                    "Nothing else changes; Undo is Ctrl+Z or delete the symbol in the browser." + allow + BatchHelp + GateHelp,
+                    S.Obj(S.Str("assembly", "Full path of the weldment assembly (open in a window).", required: true),
+                          S.StrArray("beads", "Weld bead names, one entry per symbol: 'A' (one side) or 'A|B' (both sides, A = arrow side).", required: true),
+                          S.Str("size", "Size or throat value, e.g. '3' (with prefix 'a' = a3)."),
+                          S.Num("throat_mm", "Instead of size: the throat a as a number."),
+                          S.Str("prefix", "Text before the size: 'a' (throat, default) or 'z' (leg)."),
+                          S.Str("number", "Number of segments of an intermittent weld, e.g. 'n' or '6'."),
+                          S.Str("length", "Segment length l of an intermittent weld (or the weld length), e.g. '50'."),
+                          S.Str("spacing", "Gap e between segments, shown in brackets, e.g. '50' -> (50)."),
+                          S.Str("stagger", "For 'A|B' symbols: 'iso' (ISO staggered Z), 'ansi', 'mirror' or 'none' (default)."),
+                          S.Str("identification_line", "ISO identification (dashed) line: 'below' (default), 'above' or 'none'."),
+                          S.Str("tail_note", "Text in the tail, e.g. 'ISO 5817-C' or a process number."),
+                          S.Bool("all_around", "Weld all around circle."),
+                          S.Bool("field_weld", "Field (site) weld flag."),
                           S.DryRun)),
 
                 // ---------------------------------------------------------------- frames

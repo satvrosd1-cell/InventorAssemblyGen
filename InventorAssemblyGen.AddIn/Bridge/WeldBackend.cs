@@ -301,6 +301,227 @@ namespace InventorAssemblyGen.AddIn.Bridge
 
         private static string F3(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
 
+        // Model welding symbols on existing beads (add_welding_symbol). Proven sequence: CreateDefinitions(leader
+        // points, annotation plane) -> Add() -> fields -> ModelWeldingSymbols.Add; Spacing and StaggerType only
+        // stick when set on the symbol's own definition after Add. Pitch, Gap and Leg1 E_FAIL for fillet symbols.
+        private const int WeldSymbolFillet = 124162;
+        private static readonly Dictionary<string, int> StaggerValues = new Dictionary<string, int>
+        {
+            ["none"] = 124673, ["mirror"] = 124674, ["ansi"] = 124675, ["iso"] = 124676
+        };
+        private static readonly Dictionary<string, int> IdLineValues = new Dictionary<string, int>
+        {
+            ["none"] = 122881, ["above"] = 122882, ["below"] = 122883
+        };
+
+        private JsonObject WeldSymbolAdd(object document, JsonObject x)
+        {
+            var asm = (Inv.AssemblyDocument)document;
+            if (!IsWeldment(asm))
+                throw new ToolException($"'{Safe(() => asm.DisplayName, "the assembly")}' is not a weldment.");
+            var cd = (Inv.WeldmentComponentDefinition)asm.ComponentDefinition;
+            var beads = new Dictionary<string, Inv.WeldBead>(StringComparer.OrdinalIgnoreCase);
+            foreach (Inv.WeldBead bead in cd.Welds.WeldBeads)
+            {
+                string? n = Safe(() => (string?)bead.Name, null);
+                if (n is not null && !beads.ContainsKey(n))
+                    beads[n] = bead;
+            }
+            var wanted = ((JsonArray)x["symbols"]!).Select(s => ((JsonArray)s!).Select(v => (string)v!).ToArray()).ToList();
+            var missing = wanted.SelectMany(s => s).Where(n => !beads.ContainsKey(n)).Distinct().ToList();
+            if (missing.Count > 0)
+                throw new ToolException("No weld bead named " + string.Join(", ", missing.Select(m => $"'{m}'")) +
+                    ". Beads in this weldment: " + string.Join(", ", beads.Keys.Take(60)) + (beads.Count > 60 ? ", ..." : string.Empty) + ".");
+
+            dynamic ma = cd.ModelAnnotations;
+            dynamic ws = ma.ModelWeldingSymbols;
+            Inv.TransientGeometry tg = _app.TransientGeometry;
+            var made = new JsonArray();
+            var failed = new JsonArray();
+            foreach (string[] pair in wanted)
+            {
+                string label = string.Join("|", pair);
+                try
+                {
+                    Inv.WeldBead first = beads[pair[0]];
+                    (object planeEntity, Inv.Face face, Inv.Point p, Inv.UnitVector normal, string planeKind) = SymbolPlane(cd, first);
+                    dynamic plane = ma.CreateAnnotationPlaneDefinitionUsingPlane(planeEntity);
+                    Inv.Vector u = InPlaneUp(tg, normal);
+                    Inv.Vector w = tg.CreateVector(normal.Y * u.Z - normal.Z * u.Y, normal.Z * u.X - normal.X * u.Z, normal.X * u.Y - normal.Y * u.X);
+                    // Text outside the member face (a symbol drawn inside the face is hidden by the part): from the
+                    // face's centre out through the bead point, then 8 cm further.
+                    double ox = u.X + w.X, oy = u.Y + w.Y, oz = u.Z + w.Z;
+                    Inv.Box? range = Safe(() => (Inv.Box?)face.Evaluator.RangeBox, null);
+                    if (range is not null)
+                    {
+                        double cx = p.X - (range.MinPoint.X + range.MaxPoint.X) / 2, cy = p.Y - (range.MinPoint.Y + range.MaxPoint.Y) / 2, cz = p.Z - (range.MinPoint.Z + range.MaxPoint.Z) / 2;
+                        double dn = cx * normal.X + cy * normal.Y + cz * normal.Z;
+                        cx -= dn * normal.X; cy -= dn * normal.Y; cz -= dn * normal.Z;
+                        double len = Math.Sqrt(cx * cx + cy * cy + cz * cz);
+                        if (len > 0.5)
+                        {
+                            ox = cx / len; oy = cy / len; oz = cz / len;
+                        }
+                    }
+                    Inv.ObjectCollection leader = _app.TransientObjects.CreateObjectCollection();
+                    leader.Add(tg.CreatePoint(p.X + 8 * ox, p.Y + 8 * oy, p.Z + 8 * oz));
+                    leader.Add(cd.CreateGeometryIntent(face, p));
+                    dynamic defs = ws.CreateDefinitions(leader, plane);
+                    dynamic d = defs.Add();
+                    FillSide(d.WeldSymbolOne, x);
+                    if (pair.Length == 2)
+                        FillSide(d.WeldSymbolTwo, x);
+                    d.IdentificationLinePlacement = IdLineValues[(string)x["identification_line"]!];
+                    string tail = (string)x["tail_note"]!;
+                    if (tail.Length > 0)
+                        d.TailNote = tail;
+                    var notes = new JsonArray();
+                    if (!planeKind.StartsWith("member face", StringComparison.Ordinal))
+                        notes.Add("No planar member face found next to the bead: the symbol may sit away from the part; drag it in Inventor.");
+                    if ((bool)x["all_around"]!)
+                        Try(() => d.AllAroundSymbol = true, "all_around", notes);
+                    if ((bool)x["field_weld"]!)
+                        Try(() => d.FieldWeldingSymbol = true, "field_weld", notes);
+                    dynamic sym = ws.Add(defs);
+                    dynamic r = sym.Definitions[1];
+                    string spacing = (string)x["spacing"]!;
+                    if (spacing.Length > 0)
+                    {
+                        Try(() => r.WeldSymbolOne.Spacing = spacing, "spacing", notes);
+                        if (pair.Length == 2)
+                            Try(() => r.WeldSymbolTwo.Spacing = spacing, "spacing (other side)", notes);
+                    }
+                    string stagger = (string)x["stagger"]!;
+                    if (pair.Length == 2 && stagger != "none")
+                        Try(() => r.StaggerType = StaggerValues[stagger], "stagger", notes);
+                    else if (pair.Length == 1 && stagger != "none")
+                        notes.Add("stagger needs two beads ('A|B'); left out.");
+                    var entry = new JsonObject { ["beads"] = label, ["symbol"] = Safe(() => (string?)sym.Name, null), ["plane"] = planeKind };
+                    if (notes.Count > 0)
+                        entry["notes"] = notes;
+                    made.Add(entry);
+                }
+                catch (Exception ex) when (ex is not ToolException)
+                {
+                    failed.Add(new JsonObject { ["beads"] = label, ["error"] = ex.Message });
+                }
+            }
+            var result = new JsonObject { ["symbols"] = made, ["symbolCount"] = Safe(() => (int)ws.Count, -1) };
+            if (failed.Count > 0)
+                result["failed"] = failed;
+            return result;
+        }
+
+        private static void FillSide(dynamic side, JsonObject x)
+        {
+            side.WeldSymbolType = WeldSymbolFillet;
+            side.Prefix = (string)x["prefix"]!;
+            side.SizeOrStrength = (string)x["size"]!;
+            string number = (string)x["number"]!;
+            if (number.Length > 0)
+                side.Number = number;
+            string length = (string)x["length"]!;
+            if (length.Length > 0)
+                side.Length = length;
+        }
+
+        private static void Try(Action set, string what, JsonArray notes)
+        {
+            try { set(); }
+            catch (Exception ex) { notes.Add($"{what} not set: {ex.Message}"); }
+        }
+
+        /// <summary>
+        /// The plane the symbol is drawn in: a planar face that touches the bead and contains its run (the
+        /// member's side face), else the bead's own flat face, else the first origin plane. Also the bead face
+        /// and point the leader arrow points at.
+        /// </summary>
+        private static (object Plane, Inv.Face Face, Inv.Point Point, Inv.UnitVector Normal, string Kind) SymbolPlane(Inv.WeldmentComponentDefinition cd, Inv.WeldBead bead)
+        {
+            Inv.Face? target = null;
+            Inv.Face? flat = null;
+            foreach (Inv.Face f in bead.BeadFaces)
+            {
+                target ??= f;
+                if (flat is null && Safe(() => f.SurfaceType, Inv.SurfaceTypeEnum.kUnknownSurface) == Inv.SurfaceTypeEnum.kPlaneSurface)
+                    flat = f;
+            }
+            if (target is null)
+                throw new InvalidOperationException("The bead has no faces (it may have failed to compute).");
+            Inv.Point p = target.PointOnFace;
+            // Prefer a planar face of the parts that the bead meets: the member face whose plane holds the bead point
+            // and which is not the bead's own face. Late-bound because FaceSetOne/Two are not on every interop version.
+            foreach (string setName in new[] { "FaceSetOne", "FaceSetTwo" })
+            {
+                object? set = Safe(() => (object?)bead.GetType().InvokeMember(setName, System.Reflection.BindingFlags.GetProperty, null, bead, null), null);
+                if (set is not System.Collections.IEnumerable faces)
+                    continue;
+                foreach (object o in faces)
+                {
+                    if (o is not Inv.Face f || Safe(() => f.SurfaceType, Inv.SurfaceTypeEnum.kUnknownSurface) != Inv.SurfaceTypeEnum.kPlaneSurface)
+                        continue;
+                    // The face sets hold the parts' own faces (part coordinates): use the assembly proxy whose
+                    // plane passes through the bead.
+                    foreach (Inv.Face candidate in AssemblyFaces(cd, f))
+                    {
+                        var pl = (Inv.Plane)candidate.Geometry;
+                        if (Math.Abs(pl.DistanceTo(p)) >= 1.0)
+                            continue;
+                        // The leader must end on part geometry: an intent on a bead face places the symbol far off
+                        // (bead faces live in another space). Point at the bead's toe on the member face instead.
+                        Inv.UnitVector nn = pl.Normal;
+                        double dist = (p.X - pl.RootPoint.X) * nn.X + (p.Y - pl.RootPoint.Y) * nn.Y + (p.Z - pl.RootPoint.Z) * nn.Z;
+                        Inv.Point onFace = cd.Application is Inv.Application app
+                            ? app.TransientGeometry.CreatePoint(p.X - dist * nn.X, p.Y - dist * nn.Y, p.Z - dist * nn.Z) : p;
+                        return (candidate, candidate, onFace, nn, "member face (" + setName + ")");
+                    }
+                }
+            }
+            if (flat is not null)
+                return (flat, target, p, ((Inv.Plane)flat.Geometry).Normal, "bead face");
+            Inv.WorkPlane wp = cd.WorkPlanes[1];
+            return (wp, target, p, wp.Plane.Normal, "origin plane");
+        }
+
+        /// <summary>The face itself when it is already in assembly space, else its proxy in every occurrence of its part.</summary>
+        private static IEnumerable<Inv.Face> AssemblyFaces(Inv.WeldmentComponentDefinition cd, Inv.Face face)
+        {
+            if (face is Inv.FaceProxy)
+            {
+                yield return face;
+                yield break;
+            }
+            string? owner = Safe(() => (string?)((dynamic)face.SurfaceBody.ComponentDefinition).Document.FullFileName, null);
+            if (owner is null)
+                yield break;
+            foreach (Inv.ComponentOccurrence occ in cd.Occurrences.AllLeafOccurrences)
+            {
+                if (!string.Equals(Safe(() => (string?)((dynamic)occ.Definition).Document.FullFileName, null), owner, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                Inv.Face? proxy = Safe(() =>
+                {
+                    occ.CreateGeometryProxy(face, out object result);
+                    return result as Inv.Face;
+                }, null);
+                if (proxy is not null)
+                    yield return proxy;
+            }
+        }
+
+        /// <summary>A unit direction in the plane: world Z (or Y) projected onto it.</summary>
+        private static Inv.Vector InPlaneUp(Inv.TransientGeometry tg, Inv.UnitVector n)
+        {
+            foreach (double[] axis in new[] { new[] { 0.0, 0, 1 }, new[] { 0.0, 1, 0 }, new[] { 1.0, 0, 0 } })
+            {
+                double dot = axis[0] * n.X + axis[1] * n.Y + axis[2] * n.Z;
+                double x = axis[0] - dot * n.X, y = axis[1] - dot * n.Y, z = axis[2] - dot * n.Z;
+                double len = Math.Sqrt(x * x + y * y + z * z);
+                if (len > 0.3)
+                    return tg.CreateVector(x / len, y / len, z / len);
+            }
+            return tg.CreateVector(0, 0, 1);
+        }
+
         private static HashSet<string> WeldNames(Inv.WeldmentComponentDefinition cd)
         {
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

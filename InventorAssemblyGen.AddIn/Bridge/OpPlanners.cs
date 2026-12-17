@@ -61,6 +61,7 @@ namespace InventorAssemblyGen.AddIn.Bridge
                 case "add_bolted_connection": return PlanBoltedConnection(s, a);
                 case "convert_to_weldment": return PlanConvertToWeldment(s, a);
                 case "add_fillet_weld": return PlanAddFilletWeld(s, a);
+                case "add_welding_symbol": return PlanAddWeldingSymbol(s, a);
                 case "add_frame_member": return PlanAddFrameMember(s, a);
                 case "frame_end_cut": return PlanFrameEndCut(s, a);
                 case "add_pipe_run": return PlanAddPipeRun(s, a);
