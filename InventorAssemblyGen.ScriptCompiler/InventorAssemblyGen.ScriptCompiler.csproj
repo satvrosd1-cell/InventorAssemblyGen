@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    All Roslyn-using code of the add-in lives here. Inventor loads its own, API-incompatible
+    Microsoft.CodeAnalysis.dll into the default load context (iLogic), so the add-in loads this assembly and
+    its Roslyn dependencies into a private AssemblyLoadContext ("InventorAssemblyGen.Roslyn"). The public
+    surface (IsolatedCompiler.Compile) therefore uses BCL types only. Nothing may reference this project's
+    types statically; the add-in references it with ReferenceOutputAssembly="false" and copies its output.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Library</OutputType>
+    <RootNamespace>InventorAssemblyGen.ScriptCompiler</RootNamespace>
+    <Nullable>disable</Nullable>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <!-- Diagnostics are formatted with the invariant culture; no Roslyn satellite assemblies are shipped. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
+  </ItemGroup>
+</Project>

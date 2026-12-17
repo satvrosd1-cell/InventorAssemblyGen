@@ -1,0 +1,120 @@
+{
+  "Name": "MotorMountAssembly",
+  "DisplayName": "Motor Mount Assembly",
+  "OutputDirectory": "",
+  "Parts": [
+    {
+      "Name": "MountingPlate",
+      "DisplayName": "Mounting Plate",
+      "Type": "Box",
+      "FilePath": "",
+      "Dimensions": {
+        "Width": 300,
+        "Depth": 200,
+        "Height": 15
+      },
+      "Parameters": {
+        "Length": "300mm",
+        "Width": "200mm",
+        "Thickness": "15mm"
+      },
+      "Material": "Steel"
+    },
+    {
+      "Name": "MotorBracket",
+      "DisplayName": "Motor Bracket",
+      "Type": "Box",
+      "FilePath": "",
+      "Dimensions": {
+        "Width": 100,
+        "Depth": 80,
+        "Height": 60
+      },
+      "Parameters": {
+        "Length": "100mm",
+        "Width": "80mm",
+        "Height": "60mm"
+      },
+      "Material": "Aluminum"
+    },
+    {
+      "Name": "SupportRod",
+      "DisplayName": "Support Rod",
+      "Type": "Cylinder",
+      "FilePath": "",
+      "Dimensions": {
+        "Radius": 10,
+        "Length": 150
+      },
+      "Material": "Steel"
+    },
+    {
+      "Name": "MountingBolt1",
+      "DisplayName": "Mounting Bolt 1",
+      "Type": "Cylinder",
+      "FilePath": "",
+      "Dimensions": {
+        "Radius": 6,
+        "Length": 40
+      },
+      "Parameters": {
+        "Diameter": "12mm",
+        "Length": "40mm"
+      },
+      "Material": "Steel"
+    },
+    {
+      "Name": "MountingBolt2",
+      "DisplayName": "Mounting Bolt 2",
+      "Type": "Cylinder",
+      "FilePath": "",
+      "Dimensions": {
+        "Radius": 6,
+        "Length": 40
+      },
+      "Material": "Steel"
+    }
+  ],
+  "SubAssemblies": [
+    {
+      "Name": "MotorBracketSub",
+      "DisplayName": "Motor Bracket Subassembly",
+      "FilePath": "",
+      "PartNames": ["MotorBracket", "SupportRod"],
+      "Constraints": [
+        {
+          "Occurrence1": "MotorBracket",
+          "Occurrence2": "SupportRod",
+          "Type": "Mate",
+          "Distance": 0
+        }
+      ]
+    }
+  ],
+  "TopAssembly": {
+    "Name": "MotorMountAssembly",
+    "FilePath": "",
+    "PartNames": ["MountingPlate", "MountingBolt1", "MountingBolt2"],
+    "SubAssemblyNames": ["MotorBracketSub"],
+    "Constraints": [
+      {
+        "Occurrence1": "MountingBolt1",
+        "Occurrence2": "MountingPlate",
+        "Type": "Mate",
+        "Distance": 0
+      },
+      {
+        "Occurrence1": "MountingBolt2",
+        "Occurrence2": "MountingPlate",
+        "Type": "Mate",
+        "Distance": 0
+      },
+      {
+        "Occurrence1": "MotorBracketSub",
+        "Occurrence2": "MountingPlate",
+        "Type": "Mate",
+        "Distance": 0
+      }
+    ]
+  }
+}

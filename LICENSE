@@ -1,0 +1,28 @@
+Copyright (c) 2026 Stavros D. All rights reserved.
+
+Inventor Assembly Generator ("the Software") is proprietary. The source code is published for viewing only.
+
+Permitted without further permission:
+  - Downloading the released installer from this repository's Releases page and installing and using the
+    Software on your own computers, for personal, educational or internal business use.
+  - Viewing the source code in this repository.
+
+Not permitted without the prior written permission of the copyright holder:
+  - Copying, modifying, translating or creating derivative works of the source code or the binaries.
+  - Redistributing, sublicensing, selling, renting or publishing the Software, in source or binary form,
+    including in other repositories, packages, app stores or websites.
+  - Removing or changing this notice or any copyright notice in the Software.
+
+Third-party components shipped with the Software are licensed under their own terms, listed in
+THIRD-PARTY-NOTICES.md; nothing in this license limits your rights under those terms.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OF OR OTHER DEALINGS IN THE
+SOFTWARE, INCLUDING ANY DAMAGE TO OR LOSS OF CAD MODELS OR OTHER FILES. Review every change the Software makes
+to your models before relying on it.
+
+Autodesk and Inventor are registered trademarks or trademarks of Autodesk, Inc. in the USA and/or other
+countries. Claude is a trademark of Anthropic, PBC. This project is not affiliated with, endorsed by or
+sponsored by Autodesk, Inc. or Anthropic, PBC.

@@ -1,0 +1,74 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Library</OutputType>
+    <RootNamespace>InventorAssemblyGen.AddIn</RootNamespace>
+    <Nullable>disable</Nullable>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <InventorBinFolder>C:\Program Files\Autodesk\Inventor 2027\Bin</InventorBinFolder>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <!-- This add-in targets Windows only (Inventor COM + WPF). Suppress the platform-compatibility
+         analyser noise that fires because the TFM is net10.0-windows but not net10.0-windows7.0. -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Autodesk.Inventor.Interop">
+      <SpecificVersion>False</SpecificVersion>
+      <EmbedInteropTypes>False</EmbedInteropTypes>
+      <HintPath>$(InventorBinFolder)\Public Assemblies\autodesk.inventor.interop.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <!-- Parts Browser: Inventor's own WebView2 assemblies (Inventor loads them itself), so the add-in uses
+         the same version and ships no copy. -->
+    <Reference Include="Microsoft.Web.WebView2.Core">
+      <HintPath>$(InventorBinFolder)\Microsoft.Web.WebView2.Core.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Microsoft.Web.WebView2.WinForms">
+      <HintPath>$(InventorBinFolder)\Microsoft.Web.WebView2.WinForms.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\InventorAssemblyGen.Core\InventorAssemblyGen.Core.csproj" />
+    <!-- Roslyn lives in InventorAssemblyGen.ScriptCompiler, loaded at run time into a private AssemblyLoadContext
+         (Mcp/ScriptCompiler.cs) because Inventor's own Microsoft.CodeAnalysis is in the default context. Build it,
+         but do not reference its types: its DLL and its Roslyn dependencies are copied by CopyIsolatedScriptCompiler. -->
+    <ProjectReference Include="..\InventorAssemblyGen.ScriptCompiler\InventorAssemblyGen.ScriptCompiler.csproj"
+                      ReferenceOutputAssembly="false" Private="false" PrivateAssets="all" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <IsolatedScriptCompilerOutDir>$(MSBuildThisFileDirectory)..\InventorAssemblyGen.ScriptCompiler\bin\$(Configuration)\$(TargetFramework)\</IsolatedScriptCompilerOutDir>
+  </PropertyGroup>
+
+  <!-- Adds the isolated compiler and its Roslyn DLLs as copy-to-output items (they also flow to projects that
+       reference this one, e.g. the tests). Runs after the project reference is built, before target paths are assigned. -->
+  <Target Name="CopyIsolatedScriptCompiler" BeforeTargets="AssignTargetPaths" DependsOnTargets="ResolveProjectReferences">
+    <Error Condition="!Exists('$(IsolatedScriptCompilerOutDir)InventorAssemblyGen.ScriptCompiler.dll')"
+           Text="InventorAssemblyGen.ScriptCompiler.dll not found in $(IsolatedScriptCompilerOutDir)." />
+    <ItemGroup>
+      <_IsolatedScriptCompilerFile Include="$(IsolatedScriptCompilerOutDir)InventorAssemblyGen.ScriptCompiler.dll;$(IsolatedScriptCompilerOutDir)InventorAssemblyGen.ScriptCompiler.pdb;$(IsolatedScriptCompilerOutDir)Microsoft.CodeAnalysis*.dll" />
+      <None Include="@(_IsolatedScriptCompilerFile)" Link="%(Filename)%(Extension)" TargetPath="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <Content Include="InventorAssemblyGen.AddIn.Inventor.addin">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="PackageContents.xml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+</Project>

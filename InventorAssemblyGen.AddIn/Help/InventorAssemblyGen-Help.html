@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventor Assembly Generator - Help</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; max-width: 860px; margin: 24px auto; padding: 0 16px; line-height: 1.5; color: #1f2328; background: #fff; }
+  h1 { font-size: 1.6em; } h2 { font-size: 1.25em; margin-top: 1.6em; border-bottom: 1px solid #d0d7de; padding-bottom: 4px; }
+  code { background: #f3f4f6; padding: 1px 4px; border-radius: 3px; }
+  .note { background: #fff8e5; border-left: 4px solid #d4a72c; padding: 8px 12px; }
+</style>
+</head>
+<body>
+<h1>Inventor Assembly Generator</h1>
+<p>An add-in for Autodesk Inventor 2027 that turns a text description into Inventor parts and assemblies using an AI model,
+and lets AI assistants such as Claude work with the running Inventor session through the Model Context Protocol (MCP).</p>
+
+<h2>Requirements</h2>
+<ul>
+  <li>Autodesk Inventor 2027 on 64-bit Windows 10 or 11.</li>
+  <li>.NET 10 Desktop Runtime.</li>
+  <li>For AI generation: LM Studio running locally with its server enabled (default <code>http://localhost:1234/v1</code>),
+      or an OpenAI or Anthropic API key for the Design Machine engine.</li>
+</ul>
+
+<h2>Getting started</h2>
+<ol>
+  <li>Start Inventor 2027. The add-in loads automatically and adds an <b>Assembly Generator</b> tab to the Part and Assembly ribbons.</li>
+  <li>Click <b>Open Assistant</b> on that tab.</li>
+  <li>Enter the AI server address, click <b>Refresh Models</b> and choose a loaded model.</li>
+  <li>Describe the assembly in <b>Assembly request</b>, optionally refine it in <b>AI discussion</b>, then click <b>Generate Assembly</b>.</li>
+  <li>Choose an empty output folder. Review the plan and click <b>Yes</b> to create the Inventor files.</li>
+</ol>
+<p>If the tab does not appear, open the Add-In Manager, select <b>Inventor Assembly Generator</b> and tick <b>Loaded/Unloaded</b> and <b>Load Automatically</b>.</p>
+
+<h2>Design Machine (advanced)</h2>
+<p>Creates machine-style layouts with native extrude and revolve features. Choose LM Studio (local), OpenAI or Anthropic.
+Cloud API keys are stored encrypted for your Windows user only, and you are asked before anything is sent to a cloud service.
+Results are concept layouts: holes, fillets, threads, sheet metal and mates are not created.</p>
+
+<h2>Connecting Claude and other AI assistants (MCP)</h2>
+<p>While Inventor runs, the add-in serves Inventor tools over a named pipe restricted to your Windows user. A separate MCP server
+(<code>InventorAssemblyGen.Cli.exe mcp-server</code>) connects MCP clients such as Claude Desktop, Claude Code and LM Studio to it.</p>
+<ul>
+  <li>Read tools (status, documents, parameters, mass properties, interference, screenshots) never change your model.</li>
+  <li>Write tools (parameters, sketches, features, occurrences, save, export) ask for approval in an
+      <b>Approve change to Inventor model?</b> dialog. Deny is the default and the request is denied after 120 seconds.</li>
+  <li>Every request, approval, denial and result is logged in <code>%LOCALAPPDATA%\InventorAssemblyGen\audit\</code>.</li>
+  <li>Approved changes run as one Inventor transaction, so a single Undo reverts them.</li>
+</ul>
+<div class="note">
+  <p><b>Auto-approve (optional, off by default).</b> Creating <code>%LOCALAPPDATA%\InventorAssemblyGen\connector-settings.json</code>
+  with <code>{ "autoApprove": true }</code> makes write tools apply changes without the approval dialog, and answers Inventor's own
+  prompts with their default choice while a change runs. Changes are still logged. Only turn this on if you accept that an AI
+  assistant can change and save your models without asking. Delete the file, or set the value to <code>false</code>, to turn it off.</p>
+</div>
+
+<h2>Where files are kept</h2>
+<ul>
+  <li>Activity log and recent documents: <code>%LOCALAPPDATA%\InventorAssemblyGen\</code></li>
+  <li>Audit log of AI changes: <code>%LOCALAPPDATA%\InventorAssemblyGen\audit\</code></li>
+  <li>Script macros: <code>%APPDATA%\InventorAssemblyGen\macros\</code></li>
+</ul>
+
+<h2>Privacy</h2>
+<p>Files the AI creates or saves go to <b>Documents\Inventor AI</b> by default (created on first use). To allow other folders, list them in <b>%LOCALAPPDATA%\InventorAssemblyGen\allowlist.json</b>.</p>
+<p>The add-in sends your requests only to the AI service you choose. With LM Studio everything stays on your computer.
+With OpenAI or Anthropic, your request text and the plan are sent to that provider under its terms, and only after you confirm.
+The add-in does not collect or send usage data anywhere else.</p>
+
+<h2>Troubleshooting</h2>
+<ul>
+  <li><b>No models listed:</b> start the LM Studio server, load a model, check the address and click Refresh Models.</li>
+  <li><b>AI tools report that the add-in is not running:</b> start Inventor 2027 and confirm the add-in is loaded in the Add-In Manager.</li>
+  <li><b>A tool returns <code>busy</code>:</b> finish or cancel the active Inventor command, or wait for another AI request to finish.</li>
+  <li><b>Unexpected geometry:</b> simplify the request, check the Activity pane, and inspect the generated files in Inventor.</li>
+</ul>
+
+<h2>Uninstall</h2>
+<p>Close Inventor, then remove the app with the Autodesk App Store uninstaller, or delete
+<code>%APPDATA%\Autodesk\ApplicationPlugins\InventorAssemblyGen.bundle</code> and
+<code>%APPDATA%\Autodesk\Inventor 2027\Addins\InventorAssemblyGen.addin</code>.
+Your generated Inventor files and <code>%LOCALAPPDATA%\InventorAssemblyGen</code> are not removed.</p>
+
+<h2>Support</h2>
+<p>Support contact: <i>to be added by the publisher before store submission.</i></p>
+</body>
+</html>

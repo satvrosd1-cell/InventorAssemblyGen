@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Addin Type="Application">
+  <ClassId>{00000000-0000-0000-0000-000000000001}</ClassId>
+  <ClientId>{00000000-0000-0000-0000-000000000002}</ClientId>
+  <DisplayName>InventorAssemblyGen</DisplayName>
+  <Description>AI-powered assembly generation for Autodesk Inventor</Description>
+  <Assembly>InventorAssemblyGen.Core.dll</Assembly>
+</Addin>

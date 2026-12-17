@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Addin Type="Standard">
+  <ClassId>{4A3B7C8D-1E2F-4A5B-9C6D-8E7F9A0B1C2D}</ClassId>
+  <ClientId>{4A3B7C8D-1E2F-4A5B-9C6D-8E7F9A0B1C2D}</ClientId>
+  <DisplayName Language="1033">Inventor Assembly Generator</DisplayName>
+  <Description Language="1033">AI-powered assembly generation assistant for Autodesk Inventor</Description>
+  <Assembly>ApplicationPlugins\InventorAssemblyGen.bundle\Contents\InventorAssemblyGen.AddIn.dll</Assembly>
+  <LoadAutomatically>1</LoadAutomatically>
+  <!-- 0 = load when Inventor starts: the MCP pipe must be up before any document is open (1 = only when a part opens). -->
+  <LoadBehavior>0</LoadBehavior>
+  <UserUnloadable>1</UserUnloadable>
+  <Hidden>0</Hidden>
+</Addin>

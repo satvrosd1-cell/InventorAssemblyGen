@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PackageContents majorVersion="1" minorVersion="0" buildVersion="0">
+  <Author>InventorAssemblyGen</Author>
+  <Description>AI-powered assembly generation for Autodesk Inventor</Description>
+  <ApplicationType>Inventor</ApplicationType>
+  <AppName>Inventor Assembly Generator</AppName>
+  <AppDescription>AI-powered assembly generation assistant</AppDescription>
+  <SupportUrl/>
+  <ProductName>Inventor Assembly Generator</ProductName>
+  <ProductCode>{4A3B7C8D-1E2F-4A5B-9C6D-8E7F9A0B1C2D}</ProductCode>
+  <CompanyUrl/>
+  <LicenseFile/>
+  <AppVersion major="1" minor="0" build="0" rev="0"/>
+  <AllowedVersions min="2027" max="2027"/>
+  <Dependencies>
+    <Dependency>
+      <PackageId>Inventor</PackageId>
+      <PackageVersion>
+        <Version major="2027" minor="0" build="0" rev="0" min="2027" max="2027"/>
+      </PackageVersion>
+    </Dependency>
+  </Dependencies>
+  <Plugins>
+    <Plugin GUID="{4A3B7C8D-1E2F-4A5B-9C6D-8E7F9A0B1C2D}" 
+            ClassName="PluginServer" 
+            ExecutionUniquity="PerApp" 
+            IsSupported="true">
+      <Name>Inventor Assembly Generator</Name>
+      <Description>AI-powered assembly generation assistant</Description>
+    </Plugin>
+  </Plugins>
+</PackageContents>

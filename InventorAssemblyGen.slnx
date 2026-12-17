@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="InventorAssemblyGen.Core\InventorAssemblyGen.Core.csproj" />
+  <Project Path="InventorAssemblyGen.Cli\InventorAssemblyGen.Cli.csproj" />
+  <Project Path="InventorAssemblyGen.AddIn\InventorAssemblyGen.AddIn.csproj" />
+  <Project Path="InventorAssemblyGen.ScriptCompiler\InventorAssemblyGen.ScriptCompiler.csproj" />
+  <Project Path="InventorAssemblyGen.Launcher\InventorAssemblyGen.Launcher.csproj" />
+  <Project Path="InventorAssemblyGen.Core.Tests\InventorAssemblyGen.Core.Tests.csproj" />
+</Solution>

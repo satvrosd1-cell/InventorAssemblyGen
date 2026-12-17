@@ -1,0 +1,31 @@
+bin/
+obj/
+.vs/
+publish/
+*.bak
+build-tests.log
+.session_context/
+.superpowers/
+
+# Self-contained MCP server output of scripts\build-dist.ps1 (shipped inside the profile zip)
+dist/Autodesk/Cli/
+
+# Build output: built by scripts\build-dist.ps1 and shipped as a GitHub Release asset, not committed
+dist/**/*.dll
+dist/*.zip
+
+# Local notes and machine-specific files
+verify-output.txt
+.mcp.json
+MEMORY.md
+memory/
+.github/agents/
+.codex/
+InventorAssemblyGen.Mcp2/
+*.xlsx
+*.csv
+*-log.txt
+
+CNC_Laser_Build_Specs.md
+dist/Autodesk/ApplicationPlugins/InventorAssemblyGen.bundle/Contents/Help/
+docs/superpowers/

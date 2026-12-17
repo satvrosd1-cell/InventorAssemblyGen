@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "inventor": {
+      "command": "dotnet",
+      "args": [
+        "C:\\Users\\<you>\\AppData\\Local\\InventorAssemblyGen\\Cli\\InventorAssemblyGen.Cli.dll",
+        "mcp-server"
+      ]
+    }
+  }
+}
